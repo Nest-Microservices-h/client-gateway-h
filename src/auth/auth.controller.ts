@@ -6,7 +6,6 @@ import {
   Inject,
   Logger,
   Post,
-  Req,
   UseGuards,
 } from '@nestjs/common';
 import { catchError } from 'rxjs';
@@ -14,6 +13,8 @@ import { catchError } from 'rxjs';
 import { NATS_SERVICE } from '@/config';
 import { LoginUserDto, RegisterUserDto } from './dto';
 import { AuthGuard } from './guards/auth.guard';
+import { Token, User } from './decorators';
+import type { CurrentUser } from './interfaces/current-user.interface';
 
 @Controller('auth')
 export class AuthController {
@@ -43,9 +44,7 @@ export class AuthController {
 
   @UseGuards(AuthGuard)
   @Get('verify')
-  verifyTokenUser(@Req() req: any = {}) {
-    const user = req.user;
-    const token = req.token;
+  verifyTokenUser(@User() user: CurrentUser, @Token() token: string) {
     return { user, token };
     return this.authClient.send('auth.verify.token', {}).pipe(
       catchError((err) => {
