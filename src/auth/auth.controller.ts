@@ -46,11 +46,11 @@ export class AuthController {
   @Get('verify')
   verifyTokenUser(@User() user: CurrentUser, @Token() token: string) {
     return { user, token };
-    return this.authClient.send('auth.verify.token', {}).pipe(
-      catchError((err) => {
-        this.logger.log(err);
-        throw new RpcException(err);
-      }),
-    );
+    // return this.authClient.send('auth.verify.token', token).pipe(
+    //   catchError((err) => {
+    //     this.logger.log(err);
+    //     throw new RpcException(err);
+    //   }),
+    // );
   }
 }

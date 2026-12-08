@@ -1,25 +1,31 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { Request } from 'express';
+import { NATS_SERVICE } from '@/config';
+import { ClientProxy } from '@nestjs/microservices';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
-  canActivate(
-    context: ExecutionContext,
-  ): boolean | Promise<boolean> | Observable<boolean> {
+  constructor(@Inject(NATS_SERVICE) private readonly client: ClientProxy) {}
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest();
     const token = this.extractTokenFromHeader(request);
 
     if (!token) throw new UnauthorizedException('No token provided');
 
     try {
-      request.user = { id: 1, name: 'John Doe', email: 'john.doe@example.com' }; // Mock user data for demonstration
-      request.token = token; // Attach the token to the request object for further use
+      const { user, token: newToken } = await firstValueFrom(
+        this.client.send('auth.verify.token', token),
+      );
+
+      request.user = user;
+      request.token = newToken;
     } catch (error) {
       throw new UnauthorizedException('Invalid token');
     }
